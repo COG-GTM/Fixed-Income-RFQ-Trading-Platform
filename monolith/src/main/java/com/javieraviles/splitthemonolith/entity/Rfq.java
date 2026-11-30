@@ -25,12 +25,12 @@ public class Rfq {
 	private long id;
 
 	@NotNull
-	@ManyToOne(fetch = FetchType.EAGER)
+	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "counterparty_id")
 	private Counterparty counterparty;
 
 	@NotNull
-	@ManyToOne(fetch = FetchType.EAGER)
+	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "bond_id")
 	private Bond bond;
 
