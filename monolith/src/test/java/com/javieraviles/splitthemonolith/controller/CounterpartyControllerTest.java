@@ -3,6 +3,7 @@ package com.javieraviles.splitthemonolith.controller;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -83,6 +84,8 @@ class CounterpartyControllerTest {
 				.andExpect(jsonPath("$.lei", is("549300UPDATED0000001")))
 				.andExpect(jsonPath("$.creditLimit", is(2000000.00)))
 				.andExpect(jsonPath("$.availableCredit", is(1500000.00)));
+
+		verify(repository).save(same(counterparty));
 	}
 
 	@Test

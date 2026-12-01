@@ -3,6 +3,7 @@ package com.javieraviles.splitthemonolith.controller;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -65,14 +66,16 @@ class BondControllerTest {
 		when(repository.save(any(Bond.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
 		mvc.perform(put("/bonds/{id}", ID).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"isin\":\"US912828ZT09\",\"issuer\":\"US Treasury\",\"couponRate\":3.1250,"
+				.content("{\"isin\":\"US912828ZT09\",\"issuer\":\"US Treasury Reopening\",\"couponRate\":3.1250,"
 						+ "\"maturityDate\":\"2032-05-15\",\"availableNotional\":2500000.00}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.isin", is("US912828ZT09")))
+				.andExpect(jsonPath("$.issuer", is("US Treasury Reopening")))
 				.andExpect(jsonPath("$.couponRate", is(3.125)))
 				.andExpect(jsonPath("$.availableNotional", is(2500000.00)));
 
 		assertEquals(LocalDate.of(2032, 5, 15), bond.getMaturityDate());
+		verify(repository).save(same(bond));
 	}
 
 	@Test
