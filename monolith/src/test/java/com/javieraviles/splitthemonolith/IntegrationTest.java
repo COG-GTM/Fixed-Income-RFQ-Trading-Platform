@@ -78,6 +78,11 @@ public class IntegrationTest {
 				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isCreated())
 				.andExpect(jsonPath("$.status", is("EXECUTED")))
 				.andExpect(jsonPath("$.createdAt").isNotEmpty());
+
+		mvc.perform(get("/bonds/" + bondId)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.availableNotional", is(49000000.00)));
+		mvc.perform(get("/counterparties/" + cpId)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.availableCredit", is(19001250.00)));
 	}
 
 	@Test
