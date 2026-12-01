@@ -76,7 +76,8 @@ public class IntegrationTest {
 
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
 				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isCreated())
-				.andExpect(jsonPath("$.status", is("EXECUTED")));
+				.andExpect(jsonPath("$.status", is("EXECUTED")))
+				.andExpect(jsonPath("$.createdAt").isNotEmpty());
 	}
 
 	@Test
@@ -139,6 +140,18 @@ public class IntegrationTest {
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
 				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isBadRequest())
 				.andExpect(status().reason(containsString("Insufficient credit")));
+
+		mvc.perform(get("/bonds/" + bondId)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.availableNotional", is(50000000.00)));
+	}
+
+	@Test
+	public void whenCreateCounterparty_withoutAvailableCredit_thenDefaultsToCreditLimit() throws Exception {
+		mvc.perform(post("/counterparties")
+				.content("{\"name\":\"Northwind Capital\",\"lei\":\"549300NORTHWIND0001\",\"creditLimit\":750000.00}")
+				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.availableCredit", is(750000.00)));
 	}
 
 	@Test
