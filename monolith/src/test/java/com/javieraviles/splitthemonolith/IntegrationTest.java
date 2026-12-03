@@ -2,6 +2,7 @@ package com.javieraviles.splitthemonolith;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -86,7 +87,8 @@ public class IntegrationTest {
 
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
 				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isCreated())
-				.andExpect(jsonPath("$.status", is("EXECUTED")));
+				.andExpect(jsonPath("$.status", is("EXECUTED")))
+				.andExpect(jsonPath("$.createdAt", notNullValue()));
 
 		assertBalance("/bonds/" + bondId, "availableNotional", "49000000.00");
 		assertBalance("/counterparties/" + cpId, "availableCredit", "19001250.00");
