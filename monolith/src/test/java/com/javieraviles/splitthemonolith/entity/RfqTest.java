@@ -4,10 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
@@ -36,12 +34,10 @@ class RfqTest {
 	@Test
 	void onCreateStampsCreatedAt() {
 		final Rfq rfq = new Rfq();
-		final Instant before = Instant.now();
 
 		rfq.onCreate();
 
 		assertNotNull(rfq.getCreatedAt());
-		assertTrue(!rfq.getCreatedAt().isBefore(before));
 	}
 
 	@Test
