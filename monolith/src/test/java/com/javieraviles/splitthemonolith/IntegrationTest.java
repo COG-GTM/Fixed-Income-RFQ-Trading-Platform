@@ -50,6 +50,15 @@ public class IntegrationTest {
 	}
 
 	@Test
+	public void whenCreateCounterpartyWithoutAvailableCredit_thenOpeningCreditEqualsLimit() throws Exception {
+		mvc.perform(post("/counterparties")
+				.content("{\"name\":\"Opening Credit Fund\",\"lei\":\"549300OPENING000001\",\"creditLimit\":7500000.00}")
+				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.availableCredit", is(7500000.00)));
+	}
+
+	@Test
 	public void whenExecuteRfq_thenReturnCreated() throws Exception {
 		final Counterparty cp = new Counterparty("Fidelity Investments",
 				"549300FIDELITY00001", new BigDecimal("20000000.00"));
