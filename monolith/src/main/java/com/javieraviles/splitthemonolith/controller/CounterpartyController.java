@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,6 +27,7 @@ import com.javieraviles.splitthemonolith.entity.Counterparty;
 import com.javieraviles.splitthemonolith.exception.ResourceNotFoundException;
 import com.javieraviles.splitthemonolith.repository.CounterpartyRepository;
 import com.javieraviles.splitthemonolith.restclient.TradeConfirmationMicroserviceClient;
+import com.javieraviles.splitthemonolith.security.TradingUser;
 import com.javieraviles.splitthemonolith.service.TradeConfirmationService;
 
 @RestController
@@ -53,7 +56,10 @@ class CounterpartyController {
 	}
 
 	@GetMapping("/counterparties/{id}")
-	ResponseEntity<Counterparty> getOne(@PathVariable Long id) {
+	ResponseEntity<Counterparty> getOne(@PathVariable Long id, @AuthenticationPrincipal TradingUser user) {
+		if (!user.isOperator() && !id.equals(user.getCounterpartyId())) {
+			throw new AccessDeniedException("Not your counterparty");
+		}
 		final Counterparty counterparty = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException());
 		return ResponseEntity.ok(counterparty);
 	}
