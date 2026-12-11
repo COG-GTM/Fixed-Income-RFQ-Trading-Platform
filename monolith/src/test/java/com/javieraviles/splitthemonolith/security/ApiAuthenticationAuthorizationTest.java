@@ -29,7 +29,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.javieraviles.splitthemonolith.entity.Counterparty;
+import com.javieraviles.splitthemonolith.entity.Rfq;
+import com.javieraviles.splitthemonolith.entity.RfqStatus;
+import com.javieraviles.splitthemonolith.entity.Side;
+import com.javieraviles.splitthemonolith.repository.BondRepository;
 import com.javieraviles.splitthemonolith.repository.CounterpartyRepository;
+import com.javieraviles.splitthemonolith.repository.RfqRepository;
 
 /**
  * Regression test for sfind-011d0169: every API endpoint was reachable without
@@ -69,13 +74,23 @@ class ApiAuthenticationAuthorizationTest {
 	@Autowired
 	private CounterpartyRepository counterpartyRepository;
 
+	@Autowired
+	private BondRepository bondRepository;
+
+	@Autowired
+	private RfqRepository rfqRepository;
+
 	private long otherCounterpartyId;
+
+	private long otherRfqId;
 
 	@BeforeEach
 	void createOtherCounterparty() {
-		otherCounterpartyId = counterpartyRepository
-				.save(new Counterparty("Globex Victim Fund", "549300VICTIM0000001", new BigDecimal("1000000.00")))
-				.getId();
+		final Counterparty other = counterpartyRepository
+				.save(new Counterparty("Globex Victim Fund", "549300VICTIM0000001", new BigDecimal("1000000.00")));
+		otherCounterpartyId = other.getId();
+		otherRfqId = rfqRepository.save(new Rfq(other, bondRepository.findById(2L).get(), new BigDecimal("1000"),
+				Side.BUY, RfqStatus.EXECUTED, new BigDecimal("998"))).getId();
 	}
 
 	@Test
@@ -161,8 +176,27 @@ class ApiAuthenticationAuthorizationTest {
 		mvc.perform(get("/counterparties").header(HttpHeaders.AUTHORIZATION, TRADER_AUTH)).andExpect(status().isForbidden());
 		mvc.perform(get("/counterparties/" + otherCounterpartyId).header(HttpHeaders.AUTHORIZATION, TRADER_AUTH)).andExpect(status().isForbidden());
 		mvc.perform(get("/counterparties/" + ACME_ID).header(HttpHeaders.AUTHORIZATION, TRADER_AUTH)).andExpect(status().isOk());
+		mvc.perform(get("/counterparties/").header(HttpHeaders.AUTHORIZATION, TRADER_AUTH)).andExpect(status().isForbidden());
 		mvc.perform(get("/rfqs").header(HttpHeaders.AUTHORIZATION, TRADER_AUTH)).andExpect(status().isOk())
 				.andExpect(jsonPath("$[*].counterpartyId", everyItem(is((int) ACME_ID))));
+	}
+
+	@Test
+	void counterpartyUser_cannotTellForeignRfqsFromMissingOnes() throws Exception {
+		mvc.perform(get("/rfqs/" + otherRfqId).header(HttpHeaders.AUTHORIZATION, TRADER_AUTH)).andExpect(status().isNotFound());
+		mvc.perform(get("/rfqs/999999").header(HttpHeaders.AUTHORIZATION, TRADER_AUTH)).andExpect(status().isNotFound());
+		mvc.perform(get("/rfqs/" + otherRfqId).header(HttpHeaders.AUTHORIZATION, OPERATOR_AUTH)).andExpect(status().isOk());
+	}
+
+	@Test
+	void trailingSlashRoutes_keepTheirRoles() throws Exception {
+		mvc.perform(get("/counterparties/" + ACME_ID + "/").header(HttpHeaders.AUTHORIZATION, TRADER_AUTH)).andExpect(status().isOk());
+		mvc.perform(get("/bonds/").header(HttpHeaders.AUTHORIZATION, TRADER_AUTH)).andExpect(status().isOk());
+		mvc.perform(post("/rfqs/").header(HttpHeaders.AUTHORIZATION, TRADER_AUTH).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"bondId\":2,\"notionalAmount\":1000,\"side\":\"BUY\",\"executionPrice\":998}"))
+				.andExpect(status().isCreated());
+		mvc.perform(post("/rfqs/").header(HttpHeaders.AUTHORIZATION, OPERATOR_AUTH).contentType(MediaType.APPLICATION_JSON)
+				.content(String.format(RFQ_TEMPLATE, ACME_ID, "998"))).andExpect(status().isForbidden());
 	}
 
 	@Test

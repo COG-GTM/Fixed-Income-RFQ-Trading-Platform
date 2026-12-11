@@ -42,9 +42,9 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
 				.httpBasic().and()
 				.authorizeRequests()
 				.antMatchers("/error").permitAll()
-				.antMatchers(HttpMethod.GET, "/bonds", "/bonds/*", "/counterparties/*", "/rfqs", "/rfqs/*")
+				.mvcMatchers(HttpMethod.GET, "/bonds", "/bonds/{id}", "/counterparties/{id}", "/rfqs", "/rfqs/{id}")
 				.authenticated()
-				.antMatchers(HttpMethod.POST, "/rfqs").hasRole(Role.COUNTERPARTY.name())
+				.mvcMatchers(HttpMethod.POST, "/rfqs").hasRole(Role.COUNTERPARTY.name())
 				.anyRequest().hasRole(Role.OPERATOR.name());
 	}
 
