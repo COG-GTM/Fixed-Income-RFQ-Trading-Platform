@@ -49,10 +49,9 @@ class RfqController {
 
 	@GetMapping("/rfqs/{id}")
 	ResponseEntity<RfqDto> getOne(@PathVariable Long id, @AuthenticationPrincipal TradingUser user) {
-		final Rfq rfq = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException());
-		if (!user.isOperator() && rfq.getCounterparty().getId() != user.getCounterpartyId()) {
-			throw new AccessDeniedException("Not your RFQ");
-		}
+		final Rfq rfq = repository.findById(id)
+				.filter(r -> user.isOperator() || r.getCounterparty().getId() == user.getCounterpartyId())
+				.orElseThrow(() -> new ResourceNotFoundException());
 		return ResponseEntity.ok(toDto(rfq));
 	}
 
