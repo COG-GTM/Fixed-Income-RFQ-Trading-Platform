@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 // Covers CounterpartyController: the /counterparties rows of the README "REST Endpoints" table, and the README rule that adding credit sends a trade confirmation (in-process path, use.confirmation.service=false).
-@SpringBootTest
+@SpringBootTest(properties = { "use.confirmation.service=false", "spring.datasource.generate-unique-name=true" })
 @AutoConfigureMockMvc
 @ExtendWith(OutputCaptureExtension.class)
 class CounterpartyControllerTest {

@@ -18,7 +18,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 // Covers the README trading flow end to end over real HTTP: create counterparty and bond, update them, execute an RFQ, reject an oversized RFQ atomically, then delete everything.
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "spring.datasource.generate-unique-name=true")
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = { "spring.datasource.generate-unique-name=true",
+		"use.confirmation.service=false", "server.address=127.0.0.1" })
 class RfqTradingEndToEndTest {
 
 	private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -80,6 +81,7 @@ class RfqTradingEndToEndTest {
 		assertThat(getJson("/counterparties/" + cpId).get("availableCredit").decimalValue())
 				.isEqualByComparingTo("7010000");
 
+		final int rfqCountBeforeRejection = getJson("/rfqs").size();
 		final ResponseEntity<String> rejected = send(HttpMethod.POST, "/rfqs", "{\"counterpartyId\":" + cpId
 				+ ",\"bondId\":" + bondId + ",\"notionalAmount\":2000000.00,\"side\":\"BUY\",\"executionPrice\":1995000.00}");
 		assertThat(rejected.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -87,7 +89,7 @@ class RfqTradingEndToEndTest {
 		assertThat(getJson("/bonds/" + bondId).get("availableNotional").decimalValue()).isEqualByComparingTo("1000000");
 		assertThat(getJson("/counterparties/" + cpId).get("availableCredit").decimalValue())
 				.isEqualByComparingTo("7010000");
-		assertThat(getJson("/rfqs").findValues("id")).extracting(JsonNode::asLong).containsOnlyOnce(rfqId);
+		assertThat(getJson("/rfqs").size()).isEqualTo(rfqCountBeforeRejection);
 
 		assertThat(send(HttpMethod.DELETE, "/rfqs/" + rfqId, null).getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(http.getForEntity("/rfqs/" + rfqId, String.class).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
