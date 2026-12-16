@@ -34,6 +34,11 @@ class RfqTradeLifecycleEndToEndTest {
 		registry.add("confirmationms.url", () -> CONFIRMATION_MS.baseUrl);
 	}
 
+	@AfterAll
+	static void stopStub() {
+		CONFIRMATION_MS.close();
+	}
+
 	@Autowired
 	private TestRestTemplate http;
 
