@@ -32,7 +32,7 @@ class RfqControllerTest {
 	private static final String BOND_JSON = "{\"isin\":\"%s\",\"issuer\":\"US Treasury\",\"couponRate\":3.0000,"
 			+ "\"maturityDate\":\"2033-08-15\",\"availableNotional\":%s}";
 
-	private static final String RFQ_JSON = "{\"counterpartyId\":%d,\"bondId\":%d,\"notionalAmount\":%s,"
+	private static final String RFQ_JSON = "{\"counterpartyId\":%s,\"bondId\":%s,\"notionalAmount\":%s,"
 			+ "\"side\":\"%s\",\"executionPrice\":%s}";
 
 	@Autowired
