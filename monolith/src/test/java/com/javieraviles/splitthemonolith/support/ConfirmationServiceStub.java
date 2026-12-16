@@ -10,7 +10,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import com.sun.net.httpserver.HttpServer;
 
 // Real HTTP stand-in for ConfirmationMS (README: "ConfirmationMS ... optional"); records every request it receives.
-public class ConfirmationServiceStub {
+public class ConfirmationServiceStub implements AutoCloseable {
 
 	public static class RecordedRequest {
 		public final String method;
@@ -28,10 +28,10 @@ public class ConfirmationServiceStub {
 
 	public final List<RecordedRequest> requests = new CopyOnWriteArrayList<>();
 	public final String baseUrl;
+	private final HttpServer server;
 	private volatile int responseStatus = 201;
 
 	public ConfirmationServiceStub() {
-		final HttpServer server;
 		try {
 			server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
 		} catch (final IOException e) {
@@ -53,5 +53,10 @@ public class ConfirmationServiceStub {
 	public void reset(final int status) {
 		requests.clear();
 		responseStatus = status;
+	}
+
+	@Override
+	public void close() {
+		server.stop(0);
 	}
 }

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.math.BigDecimal;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,6 +30,11 @@ class TradeConfirmationMicroserviceClientTest {
 	@DynamicPropertySource
 	static void confirmationServiceUrl(final DynamicPropertyRegistry registry) {
 		registry.add("confirmationms.url", () -> CONFIRMATION_MS.baseUrl);
+	}
+
+	@AfterAll
+	static void stopStub() {
+		CONFIRMATION_MS.close();
 	}
 
 	@Autowired

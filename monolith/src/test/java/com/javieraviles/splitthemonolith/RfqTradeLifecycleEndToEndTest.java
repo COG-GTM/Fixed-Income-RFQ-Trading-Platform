@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,7 +23,7 @@ import com.javieraviles.splitthemonolith.support.ConfirmationServiceStub.Recorde
 
 // E2E over real HTTP with use.confirmation.service=true: RFQ saga commit/rollback, credit top-up -> ConfirmationMS, RFQ read/delete (README "REST Endpoints").
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-		"use.confirmation.service=true", "spring.datasource.generate-unique-name=true" })
+		"use.confirmation.service=true", "spring.datasource.generate-unique-name=true", "server.address=127.0.0.1" })
 class RfqTradeLifecycleEndToEndTest {
 
 	private static final ConfirmationServiceStub CONFIRMATION_MS = new ConfirmationServiceStub();
