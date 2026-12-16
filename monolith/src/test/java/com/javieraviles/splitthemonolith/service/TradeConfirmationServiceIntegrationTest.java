@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 // Covers TradeConfirmationService via the API with use.confirmation.service=false (README: confirmation sent "whenever credit is added").
-@SpringBootTest(properties = "spring.datasource.generate-unique-name=true")
+@SpringBootTest(properties = { "use.confirmation.service=false", "spring.datasource.generate-unique-name=true" })
 @AutoConfigureMockMvc
 @ExtendWith(OutputCaptureExtension.class)
 class TradeConfirmationServiceIntegrationTest {
