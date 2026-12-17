@@ -2,6 +2,8 @@ package com.javieraviles.splitthemonolith;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -49,6 +51,15 @@ public class IntegrationTest {
 	}
 
 	@Test
+	public void whenCreateCounterpartyWithoutAvailableCredit_thenOpeningCreditEqualsLimit() throws Exception {
+		mvc.perform(post("/counterparties")
+				.content("{\"name\":\"Opening Credit Fund\",\"lei\":\"549300OPENING000001\",\"creditLimit\":7500000.00}")
+				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.availableCredit", is(7500000.00)));
+	}
+
+	@Test
 	public void whenExecuteRfq_thenReturnCreated() throws Exception {
 		final Counterparty cp = new Counterparty("Fidelity Investments",
 				"549300FIDELITY00001", new BigDecimal("20000000.00"));
@@ -76,7 +87,11 @@ public class IntegrationTest {
 
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
 				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isCreated())
-				.andExpect(jsonPath("$.status", is("EXECUTED")));
+				.andExpect(jsonPath("$.status", is("EXECUTED")))
+				.andExpect(jsonPath("$.createdAt", notNullValue()));
+
+		assertBalance("/bonds/" + bondId, "availableNotional", "49000000.00");
+		assertBalance("/counterparties/" + cpId, "availableCredit", "19001250.00");
 	}
 
 	@Test
@@ -139,6 +154,9 @@ public class IntegrationTest {
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
 				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isBadRequest())
 				.andExpect(status().reason(containsString("Insufficient credit")));
+
+		assertBalance("/bonds/" + bondId, "availableNotional", "50000000.00");
+		assertBalance("/counterparties/" + cpId, "availableCredit", "500000.00");
 	}
 
 	@Test
@@ -165,6 +183,13 @@ public class IntegrationTest {
 
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
 				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isNotFound());
+	}
+
+	private void assertBalance(final String path, final String field, final String expected) throws Exception {
+		final MvcResult result = mvc.perform(get(path)).andExpect(status().isOk()).andReturn();
+		final JsonNode node = MAPPER.readTree(result.getResponse().getContentAsString());
+		assertEquals(0, new BigDecimal(expected).compareTo(node.get(field).decimalValue()),
+				path + " " + field + " was " + node.get(field));
 	}
 
 	private static long extractId(final MvcResult result) throws Exception {
