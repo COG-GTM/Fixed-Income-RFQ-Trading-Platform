@@ -10,6 +10,7 @@ Technologies used:
 - [Fixed-Income RFQ Trading Platform](#fixed-income-rfq-trading-platform)
   - [Domain Entities](#domain-entities)
   - [REST Endpoints](#rest-endpoints)
+  - [Authentication](#authentication)
   - [Seed Data](#seed-data)
   - [Running the Application](#running-the-application)
   - [Testing](#testing)
@@ -45,24 +46,39 @@ A trade confirmation is sent to a counterparty whenever credit is added, handled
 
 ## REST Endpoints
 
-| Method | Path                   | Description                                      |
-|--------|------------------------|--------------------------------------------------|
-| GET    | `/counterparties`      | List all counterparties                          |
-| POST   | `/counterparties`      | Create a counterparty                            |
-| GET    | `/counterparties/{id}` | Get a counterparty by ID                         |
-| PUT    | `/counterparties/{id}` | Update a counterparty                            |
-| PATCH  | `/counterparties/{id}` | Add or deduct credit (JSON: `amount`, `operation`) |
-| DELETE | `/counterparties/{id}` | Delete a counterparty                            |
-| GET    | `/bonds`               | List all bonds                                   |
-| POST   | `/bonds`               | Create a bond                                    |
-| GET    | `/bonds/{id}`          | Get a bond by ID                                 |
-| PUT    | `/bonds/{id}`          | Update a bond                                    |
-| PATCH  | `/bonds/{id}`          | Add or deduct notional (JSON: `amount`, `operation`) |
-| DELETE | `/bonds/{id}`          | Delete a bond                                    |
-| GET    | `/rfqs`                | List all RFQs                                    |
-| POST   | `/rfqs`                | Execute an RFQ                                   |
-| GET    | `/rfqs/{id}`           | Get an RFQ by ID                                 |
-| DELETE | `/rfqs/{id}`           | Delete an RFQ                                    |
+| Method | Path                   | Description                                      | Access |
+|--------|------------------------|--------------------------------------------------|--------|
+| GET    | `/counterparties`      | List all counterparties                          | Operator |
+| POST   | `/counterparties`      | Create a counterparty                            | Operator |
+| GET    | `/counterparties/{id}` | Get a counterparty by ID                         | Operator, or that counterparty |
+| PUT    | `/counterparties/{id}` | Update a counterparty                            | Operator |
+| PATCH  | `/counterparties/{id}` | Add or deduct credit (JSON: `amount`, `operation`) | Operator |
+| DELETE | `/counterparties/{id}` | Delete a counterparty                            | Operator |
+| GET    | `/bonds`               | List all bonds                                   | Any user |
+| POST   | `/bonds`               | Create a bond                                    | Operator |
+| GET    | `/bonds/{id}`          | Get a bond by ID                                 | Any user |
+| PUT    | `/bonds/{id}`          | Update a bond                                    | Operator |
+| PATCH  | `/bonds/{id}`          | Add or deduct notional (JSON: `amount`, `operation`) | Operator |
+| DELETE | `/bonds/{id}`          | Delete a bond                                    | Operator |
+| GET    | `/rfqs`                | List RFQs (counterparty users see only their own) | Any user |
+| POST   | `/rfqs`                | Execute an RFQ for the caller's own counterparty | Counterparty |
+| GET    | `/rfqs/{id}`           | Get an RFQ by ID                                 | Operator, or the RFQ's counterparty |
+| DELETE | `/rfqs/{id}`           | Delete an RFQ                                    | Operator |
+
+## Authentication
+
+Every endpoint requires HTTP Basic authentication; unauthenticated requests get `401`, and requests outside the caller's role get `403`.
+
+Users are configured through `rfq.security.users[n]` properties, normally set as environment variables. There are no built-in users, so with nothing configured every request is rejected.
+
+| Property (env var for user 0)                              | Meaning |
+|------------------------------------------------------------|---------|
+| `username` (`RFQ_SECURITY_USERS_0_USERNAME`)               | Login name |
+| `password` (`RFQ_SECURITY_USERS_0_PASSWORD`)               | Encoded password with its `{id}` prefix, e.g. `{bcrypt}$2a$10$...` |
+| `role` (`RFQ_SECURITY_USERS_0_ROLE`)                       | `OPERATOR` or `COUNTERPARTY` |
+| `counterparty-id` (`RFQ_SECURITY_USERS_0_COUNTERPARTY_ID`) | Counterparty the user trades for (required for `COUNTERPARTY`) |
+
+`POST /rfqs` always executes for the authenticated user's counterparty. `counterpartyId` may be omitted from the body; if it is present and names a different counterparty the request is rejected with `403`.
 
 ## Seed Data
 
@@ -78,7 +94,7 @@ cd monolith
 ./mvnw spring-boot:run
 ```
 
-The application starts on port `8080`. Hit `/counterparties`, `/bonds`, and `/rfqs` to verify the REST endpoints.
+The application starts on port `8080`. Configure at least one user (see [Authentication](#authentication)), then hit `/counterparties`, `/bonds`, and `/rfqs` with those credentials to verify the REST endpoints.
 
 ## Testing
 

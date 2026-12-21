@@ -2,6 +2,7 @@ package com.javieraviles.splitthemonolith;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -17,6 +18,8 @@ import com.javieraviles.splitthemonolith.dto.RfqDto;
 import com.javieraviles.splitthemonolith.entity.Bond;
 import com.javieraviles.splitthemonolith.entity.Counterparty;
 import com.javieraviles.splitthemonolith.entity.Side;
+import com.javieraviles.splitthemonolith.security.Role;
+import com.javieraviles.splitthemonolith.security.TradingUser;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,15 +39,17 @@ public class IntegrationTest {
 	private static final ObjectMapper MAPPER = new ObjectMapper()
 			.registerModule(new JavaTimeModule());
 
+	private static final TradingUser OPERATOR = new TradingUser("operator", "", Role.OPERATOR, null);
+
 	@Test
 	public void givenOneCounterparty_whenGetCounterparties_thenReturnJsonArray() throws Exception {
-		mvc.perform(get("/counterparties").contentType(MediaType.APPLICATION_JSON)).andExpect(status().isOk())
+		mvc.perform(get("/counterparties").contentType(MediaType.APPLICATION_JSON).with(user(OPERATOR))).andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].name", is("Acme Asset Management")));
 	}
 
 	@Test
 	public void givenOneBond_whenGetBonds_thenReturnJsonArray() throws Exception {
-		mvc.perform(get("/bonds").contentType(MediaType.APPLICATION_JSON)).andExpect(status().isOk())
+		mvc.perform(get("/bonds").contentType(MediaType.APPLICATION_JSON).with(user(OPERATOR))).andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].isin", is("US912828YK15")));
 	}
 
@@ -57,11 +62,11 @@ public class IntegrationTest {
 				new BigDecimal("50000000.00"));
 
 		MvcResult resultCp = mvc.perform(post("/counterparties").content(asJsonString(cp))
-				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
+				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).with(user(OPERATOR)))
 				.andExpect(status().isCreated()).andReturn();
 
 		MvcResult resultBond = mvc.perform(post("/bonds").content(asJsonString(bond))
-				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
+				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).with(user(OPERATOR)))
 				.andExpect(status().isCreated()).andReturn();
 
 		final long cpId = extractId(resultCp);
@@ -75,7 +80,8 @@ public class IntegrationTest {
 		rfq.setExecutionPrice(new BigDecimal("998750.00"));
 
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
-				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isCreated())
+				.accept(MediaType.APPLICATION_JSON)
+				.with(user(new TradingUser("trader", "", Role.COUNTERPARTY, rfq.getCounterpartyId())))).andExpect(status().isCreated())
 				.andExpect(jsonPath("$.status", is("EXECUTED")));
 	}
 
@@ -88,11 +94,11 @@ public class IntegrationTest {
 				new BigDecimal("2000000.00"));
 
 		MvcResult resultCp = mvc.perform(post("/counterparties").content(asJsonString(cp))
-				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
+				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).with(user(OPERATOR)))
 				.andExpect(status().isCreated()).andReturn();
 
 		MvcResult resultBond = mvc.perform(post("/bonds").content(asJsonString(bond))
-				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
+				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).with(user(OPERATOR)))
 				.andExpect(status().isCreated()).andReturn();
 
 		final long cpId = extractId(resultCp);
@@ -106,7 +112,8 @@ public class IntegrationTest {
 		rfq.setExecutionPrice(new BigDecimal("4993750.00"));
 
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
-				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isBadRequest())
+				.accept(MediaType.APPLICATION_JSON)
+				.with(user(new TradingUser("trader", "", Role.COUNTERPARTY, rfq.getCounterpartyId())))).andExpect(status().isBadRequest())
 				.andExpect(status().reason(containsString("Insufficient notional")));
 	}
 
@@ -119,11 +126,11 @@ public class IntegrationTest {
 				new BigDecimal("50000000.00"));
 
 		MvcResult resultCp = mvc.perform(post("/counterparties").content(asJsonString(cp))
-				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
+				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).with(user(OPERATOR)))
 				.andExpect(status().isCreated()).andReturn();
 
 		MvcResult resultBond = mvc.perform(post("/bonds").content(asJsonString(bond))
-				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
+				.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).with(user(OPERATOR)))
 				.andExpect(status().isCreated()).andReturn();
 
 		final long cpId = extractId(resultCp);
@@ -137,7 +144,8 @@ public class IntegrationTest {
 		rfq.setExecutionPrice(new BigDecimal("999000.00"));
 
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
-				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isBadRequest())
+				.accept(MediaType.APPLICATION_JSON)
+				.with(user(new TradingUser("trader", "", Role.COUNTERPARTY, rfq.getCounterpartyId())))).andExpect(status().isBadRequest())
 				.andExpect(status().reason(containsString("Insufficient credit")));
 	}
 
@@ -151,7 +159,8 @@ public class IntegrationTest {
 		rfq.setExecutionPrice(new BigDecimal("998750.00"));
 
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
-				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isNotFound());
+				.accept(MediaType.APPLICATION_JSON)
+				.with(user(new TradingUser("trader", "", Role.COUNTERPARTY, rfq.getCounterpartyId())))).andExpect(status().isNotFound());
 	}
 
 	@Test
@@ -164,7 +173,8 @@ public class IntegrationTest {
 		rfq.setExecutionPrice(new BigDecimal("998750.00"));
 
 		mvc.perform(post("/rfqs").content(asJsonString(rfq)).contentType(MediaType.APPLICATION_JSON)
-				.accept(MediaType.APPLICATION_JSON)).andExpect(status().isNotFound());
+				.accept(MediaType.APPLICATION_JSON)
+				.with(user(new TradingUser("trader", "", Role.COUNTERPARTY, rfq.getCounterpartyId())))).andExpect(status().isNotFound());
 	}
 
 	private static long extractId(final MvcResult result) throws Exception {
